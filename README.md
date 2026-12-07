@@ -128,6 +128,8 @@ The latest ERiC version is supported; older versions may work if the API is unch
 | 0.7.0    | 0.6.1         | 43.4.6.0 |
 | 0.7.2    | 0.7.1         | 44.1.6.0 |
 | 0.7.2    | 0.7.1         | 44.2.4.0 |
+| 0.7.2    | 0.7.2         | 44.3.6.0 |
+| 0.7.2    | 0.7.2         | 45.2.6.0 |
 
 ### Test SDK
 
