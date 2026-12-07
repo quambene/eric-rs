@@ -5,7 +5,11 @@ test-unit:
     cargo test -p eric-sdk --lib --features no-linking
 
 # Run integration tests (requires ERiC library)
+# Prepend the ERiC library of `ERIC_PATH` so that a different ERiC version on the
+# loader path can't be picked up at runtime (ABI mismatch leads to a segfault).
 test-integration:
+    LD_LIBRARY_PATH="${LIBRARY_PATH:-$ERIC_PATH/lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    DYLD_LIBRARY_PATH="${LIBRARY_PATH:-$ERIC_PATH/lib}${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
     cargo test -p eric-sdk --test '*' -- --test-threads=1
 
 # Run cargo check with env vars
