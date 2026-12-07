@@ -40,6 +40,18 @@ msrv:
 udeps:
     cargo +nightly udeps
 
+# List the files that would be included in the package of a crate
+package-list crate:
+    cargo package -p {{crate}} --list
+
+# Package a crate and verify it builds without the ERiC library (as on docs.rs)
+package crate:
+    cargo package -p {{crate}} --features no-linking
+
+# Publish a crate to crates.io (runs `package` first)
+publish crate: (package crate)
+    cargo publish -p {{crate}} --features no-linking
+
 # Generate bindings via bindgen
 generate-bindings:
     cargo build -p eric-bindings --features generate-bindings
