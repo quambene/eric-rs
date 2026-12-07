@@ -6,7 +6,7 @@
 - changed
 - removed
 
-## 0.7.2 (unreleased)
+## 0.7.2 (2026-12-07)
 
 - added
   - Add bindings for Eric v44.3.6.0 (Linux x86_64)
