@@ -10,6 +10,7 @@
 
 - added
   - Add bindings for Eric v44.3.6.0 (Linux x86_64)
+  - Add bindings for Eric v45.2.6.0 (Linux x86_64)
 
 ## 0.7.1 (2026-08-31)
 
