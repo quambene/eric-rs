@@ -3,9 +3,14 @@
 ## Unreleased
 
 - added
-  - Support Windows: `ToCString for &OsStr` no longer uses `std::os::unix`
 - changed
 - removed
+- fixed
+
+## 0.7.3 (2026-12-14)
+
+- added
+  - Support Windows: `ToCString for &OsStr` no longer uses `std::os::unix`
 
 ## 0.7.2 (2026-08-31)
 
