@@ -7,7 +7,9 @@
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
-#[cfg(test)]
+// Calls into the ERiC library: not built with `no-linking`, so that the bindgen
+// layout tests in the bindings run without the library.
+#[cfg(all(test, not(feature = "no-linking")))]
 mod tests {
     use super::*;
     use anyhow::Context;

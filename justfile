@@ -56,27 +56,27 @@ publish crate: (package crate)
 generate-bindings:
     cargo build -p eric-bindings --features generate-bindings
 
-# Generate bindings via bindgen and save into eric-bindings/bindings (maintainer-only)
+# Generate bindings via bindgen and save into eric-bindings/bindings (maintainers and CI)
+# Requires ERIC_VERSION and HEADER_FILE (or ERIC_PATH); the ERiC library is not needed.
 save-bindings:
     #!/usr/bin/env bash
     set -euo pipefail
-    out_dir=$(cargo build -p eric-bindings --features generate-bindings --message-format=json \
-      | grep -o '"out_dir":"[^"]*eric-bindings-[^"]*"' \
-      | tail -1 \
-      | sed 's/"out_dir":"//;s/"$//')
-    if [ -z "$out_dir" ]; then
-      echo "Could not determine OUT_DIR for eric-bindings build script" >&2
+    : "${ERIC_VERSION:?ERIC_VERSION must be set}"
+    if [[ ! "$ERIC_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+      echo "Invalid ERIC_VERSION: $ERIC_VERSION" >&2
       exit 1
     fi
-    src="$out_dir/bindings.rs"
     host=$(rustc -vV | sed -n 's/^host: //p')
-    arch=$(echo "$host" | cut -d- -f1)
+    arch=${host%%-*}
     case "$host" in
-      *linux*) os=linux ;;
-      *darwin*|*apple*) os=darwin ;;
-      *) os=$(echo "$host" | cut -d- -f2) ;;
+      *-linux-*) os=linux ;;
+      *-apple-darwin) os=darwin ;;
+      *-windows-*) os=windows ;;
+      *) echo "Unsupported host: $host" >&2; exit 1 ;;
     esac
     version=$(echo "$ERIC_VERSION" | tr '.' '_')
-    dest="eric-bindings/bindings/bindings_eric_${version}_${os}_${arch}.rs"
-    cp "$src" "$dest"
+    dest="{{justfile_directory()}}/eric-bindings/bindings/bindings_eric_${version}_${os}_${arch}.rs"
+    # Force the build script to rerun: a cached build would skip writing the file
+    cargo clean -p eric-bindings
+    ERIC_BINDINGS_OUT="$dest" cargo build --locked -p eric-bindings --features generate-bindings,no-linking
     echo "Wrote $dest"

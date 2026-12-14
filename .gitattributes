@@ -1,0 +1,2 @@
+# Generated bindings: bindgen writes LF on all platforms
+eric-bindings/bindings/*.rs text eol=lf

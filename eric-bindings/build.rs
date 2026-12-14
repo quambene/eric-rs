@@ -1,70 +1,11 @@
 use std::{
-    env, fmt, io,
+    env, io,
     path::{Path, PathBuf},
-    str::FromStr,
 };
 
-/// Supported versions of the Eric library.
-#[derive(Debug)]
-pub enum EricVersion {
-    Eric38_1_6_0,
-    Eric39_6_4_0,
-    Eric40_1_8_0,
-    Eric40_2_10_0,
-    Eric43_3_2_0,
-    Eric43_4_6_0,
-    Eric44_1_6_0,
-    Eric44_2_4_0,
-    Eric44_3_6_0,
-    Eric45_2_6_0,
-}
-
+/// ERiC version used when `ERIC_VERSION` is not set on docs.rs.
 #[cfg(not(feature = "generate-bindings"))]
-impl EricVersion {
-    const LATEST: Self = Self::Eric45_2_6_0;
-}
-
-impl fmt::Display for EricVersion {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let version = match self {
-            Self::Eric38_1_6_0 => "38.1.6.0",
-            Self::Eric39_6_4_0 => "39.6.4.0",
-            Self::Eric40_1_8_0 => "40.1.8.0",
-            Self::Eric40_2_10_0 => "40.2.10.0",
-            Self::Eric43_3_2_0 => "43.3.2.0",
-            Self::Eric43_4_6_0 => "43.4.6.0",
-            Self::Eric44_1_6_0 => "44.1.6.0",
-            Self::Eric44_2_4_0 => "44.2.4.0",
-            Self::Eric44_3_6_0 => "44.3.6.0",
-            Self::Eric45_2_6_0 => "45.2.6.0",
-        };
-
-        write!(f, "{version}")
-    }
-}
-
-impl FromStr for EricVersion {
-    type Err = String;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
-            "38.1.6.0" => Ok(Self::Eric38_1_6_0),
-            "39.6.4.0" => Ok(Self::Eric39_6_4_0),
-            "40.1.8.0" => Ok(Self::Eric40_1_8_0),
-            "40.2.10.0" => Ok(Self::Eric40_2_10_0),
-            "43.3.2.0" => Ok(Self::Eric43_3_2_0),
-            "43.4.6.0" => Ok(Self::Eric43_4_6_0),
-            "44.1.6.0" => Ok(Self::Eric44_1_6_0),
-            "44.2.4.0" => Ok(Self::Eric44_2_4_0),
-            "44.3.6.0" => Ok(Self::Eric44_3_6_0),
-            "45.2.6.0" => Ok(Self::Eric45_2_6_0),
-            other => Err(format!(
-                "Unsupported ERIC_VERSION={other:?}; \
-                 add the corresponding bindings file and EricVersion variant"
-            )),
-        }
-    }
-}
+const LATEST_VERSION: &str = "45.2.6.0";
 
 pub fn main() -> io::Result<()> {
     #[cfg(feature = "generate-bindings")]
@@ -76,63 +17,47 @@ pub fn main() -> io::Result<()> {
     Ok(())
 }
 
-/// Select existing bindings
+/// Select existing bindings from `bindings/` by ERiC version and target.
+///
+/// The file name is `bindings_eric_<version>_<os>_<arch>.rs`, with the dots of
+/// the version replaced by underscores and `darwin` for macOS, e.g.
+/// `bindings_eric_45_2_6_0_linux_x86_64.rs`.
 #[cfg(not(feature = "generate-bindings"))]
 fn select_bindings() -> io::Result<()> {
-    let target_arch = std::env::var("CARGO_CFG_TARGET_ARCH")
-        .expect("environment variable `CARGO_CFG_TARGET_ARCH` not set");
-    let target_os = std::env::var("CARGO_CFG_TARGET_OS")
-        .expect("environment variable `CARGO_CFG_TARGET_OS` not set");
-
-    let out_dir = env::var("OUT_DIR").expect("environment variable `OUT_DIR` not set");
-    let bindings_target = PathBuf::from(out_dir).join("bindings.rs");
-
     println!("cargo:rerun-if-env-changed=ERIC_VERSION");
 
-    let eric_version = env::var("ERIC_VERSION")
-        .unwrap_or_else(|_| {
-            if env::var("DOCS_RS").is_ok() {
-                EricVersion::LATEST.to_string()
-            } else {
-                panic!("environment variable `ERIC_VERSION` not set")
-            }
-        })
-        .parse::<EricVersion>()
-        .unwrap_or_else(|err| panic!("{err}"));
+    let target_arch = env::var("CARGO_CFG_TARGET_ARCH")
+        .expect("environment variable `CARGO_CFG_TARGET_ARCH` not set");
+    let target_os = env::var("CARGO_CFG_TARGET_OS")
+        .expect("environment variable `CARGO_CFG_TARGET_OS` not set");
+
+    let eric_version = match env::var("ERIC_VERSION") {
+        Ok(version) => version,
+        Err(_) if env::var("DOCS_RS").is_ok() => LATEST_VERSION.to_owned(),
+        Err(_) => panic!("environment variable `ERIC_VERSION` not set"),
+    };
+
+    if !is_valid_version(&eric_version) {
+        panic!("Invalid ERIC_VERSION={eric_version:?}; expected a version like 45.2.6.0");
+    }
 
     println!(
         "Select bindings for Eric version {eric_version} and target {target_os}/{target_arch}"
     );
 
-    let bindings_file = match (&eric_version, target_os.as_ref(), target_arch.as_ref()) {
-        (EricVersion::Eric38_1_6_0, "linux", "x86_64") => "bindings_eric_38_1_6_0_linux_x86_64.rs",
-        (EricVersion::Eric39_6_4_0, "linux", "x86_64") => "bindings_eric_39_6_4_0_linux_x86_64.rs",
-        (EricVersion::Eric40_1_8_0, "linux", "x86_64") => "bindings_eric_40_1_8_0_linux_x86_64.rs",
-        (EricVersion::Eric40_2_10_0, "linux", "x86_64") => {
-            "bindings_eric_40_2_10_0_linux_x86_64.rs"
-        }
-        (EricVersion::Eric43_3_2_0, "linux", "x86_64") => "bindings_eric_43_3_2_0_linux_x86_64.rs",
-        (EricVersion::Eric43_3_2_0, "macos", "aarch64") => {
-            "bindings_eric_43_3_2_0_darwin_aarch64.rs"
-        }
-        (EricVersion::Eric43_4_6_0, "linux", "x86_64") => "bindings_eric_43_4_6_0_linux_x86_64.rs",
-        (EricVersion::Eric43_4_6_0, "macos", "aarch64") => {
-            "bindings_eric_43_4_6_0_darwin_aarch64.rs"
-        }
-        (EricVersion::Eric44_1_6_0, "linux", "x86_64") => "bindings_eric_44_1_6_0_linux_x86_64.rs",
-        (EricVersion::Eric44_1_6_0, "macos", "aarch64") => {
-            "bindings_eric_44_1_6_0_darwin_aarch64.rs"
-        }
-        (EricVersion::Eric44_2_4_0, "linux", "x86_64") => "bindings_eric_44_2_4_0_linux_x86_64.rs",
-        (EricVersion::Eric44_2_4_0, "macos", "aarch64") => {
-            "bindings_eric_44_2_4_0_darwin_aarch64.rs"
-        }
-        (EricVersion::Eric44_3_6_0, "linux", "x86_64") => "bindings_eric_44_3_6_0_linux_x86_64.rs",
-        (EricVersion::Eric45_2_6_0, "linux", "x86_64") => "bindings_eric_45_2_6_0_linux_x86_64.rs",
-        _ => {
-            panic!("Missing bindings for Eric version {eric_version} and target {target_os}/{target_arch}");
-        }
-    };
+    let bindings_file = bindings_file_name(&eric_version, &target_os, &target_arch);
+    let root_dir =
+        env::var("CARGO_MANIFEST_DIR").expect("environment variable `CARGO_MANIFEST_DIR` not set");
+    let bindings_path = Path::new(&root_dir).join("bindings").join(&bindings_file);
+
+    if !bindings_path.is_file() {
+        panic!(
+            "Missing bindings for Eric version {eric_version} and target \
+             {target_os}/{target_arch} (expected eric-bindings/bindings/{bindings_file})"
+        );
+    }
+
+    println!("cargo:rerun-if-changed={}", bindings_path.display());
 
     #[cfg(not(feature = "no-linking"))]
     {
@@ -140,11 +65,10 @@ fn select_bindings() -> io::Result<()> {
         emit_link_instructions(&eric_path);
     }
 
-    let root_dir = std::env::var("CARGO_MANIFEST_DIR")
-        .expect("environment variable `CARGO_MANIFEST_DIR` not set");
-    let bindings_path = Path::new(&root_dir).join("bindings").join(bindings_file);
+    let out_dir = env::var("OUT_DIR").expect("environment variable `OUT_DIR` not set");
+    let bindings_target = PathBuf::from(out_dir).join("bindings.rs");
 
-    std::fs::copy(bindings_path.clone(), bindings_target.clone()).unwrap_or_else(|_| {
+    std::fs::copy(&bindings_path, &bindings_target).unwrap_or_else(|_| {
         panic!(
             "Can't copy file from {} to {}",
             bindings_path.display(),
@@ -155,18 +79,52 @@ fn select_bindings() -> io::Result<()> {
     Ok(())
 }
 
+/// Checks for a version of four numeric parts, e.g. `45.2.6.0`.
+///
+/// The version is part of a file path, so this also rules out path traversal.
+#[cfg(not(feature = "generate-bindings"))]
+fn is_valid_version(version: &str) -> bool {
+    let parts = version.split('.').collect::<Vec<_>>();
+    parts.len() == 4
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()))
+}
+
+#[cfg(not(feature = "generate-bindings"))]
+fn bindings_file_name(version: &str, target_os: &str, target_arch: &str) -> String {
+    // Keep the existing file names: `darwin` instead of `macos`
+    let os = match target_os {
+        "macos" => "darwin",
+        other => other,
+    };
+
+    format!(
+        "bindings_eric_{}_{}_{}.rs",
+        version.replace('.', "_"),
+        os,
+        target_arch
+    )
+}
+
 /// Generate bindings on-the-fly
 #[cfg(feature = "generate-bindings")]
 fn generate_bindings() -> io::Result<()> {
-    let eric_path_str = env::var("ERIC_PATH").expect("environment variable `ERIC_PATH` not set");
-    let eric_path = Path::new(&eric_path_str);
-    let header_file = get_header_file(eric_path);
+    let header_file = get_header_file();
 
     #[cfg(not(feature = "no-linking"))]
-    emit_link_instructions(&eric_path_str);
+    {
+        let eric_path = env::var("ERIC_PATH").expect("environment variable `ERIC_PATH` not set");
+        emit_link_instructions(&eric_path);
+    }
+
+    println!("cargo:rerun-if-env-changed=ERIC_PATH");
+    println!("cargo:rerun-if-env-changed=HEADER_FILE");
+    println!("cargo:rerun-if-env-changed=ERIC_BINDINGS_OUT");
+    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_BINDGEN_COMMENTS");
+    println!("cargo:rerun-if-changed={}", header_file.display());
 
     let header = header_file.to_str().expect("Can't convert path to string");
-
     let include_comments = env::var("CARGO_FEATURE_BINDGEN_COMMENTS").is_ok();
 
     let bindings = bindgen::Builder::default()
@@ -176,14 +134,21 @@ fn generate_bindings() -> io::Result<()> {
         .generate()
         .expect("Can't generate bindings");
 
-    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_BINDGEN_COMMENTS");
-
     let out_dir = env::var("OUT_DIR").expect("environment variable `OUT_DIR` not set");
     let output_path = PathBuf::from(out_dir);
 
     bindings
         .write_to_file(output_path.join("bindings.rs"))
         .expect("Can't write bindings");
+
+    // Maintainers and CI: also write the bindings to a stable path, e.g.
+    // `bindings/bindings_eric_<version>_<os>_<arch>.rs` (see `just save-bindings`).
+    // A relative path is resolved against the package directory.
+    if let Ok(bindings_out) = env::var("ERIC_BINDINGS_OUT") {
+        bindings
+            .write_to_file(&bindings_out)
+            .unwrap_or_else(|_| panic!("Can't write bindings to {bindings_out}"));
+    }
 
     Ok(())
 }
@@ -199,7 +164,7 @@ fn emit_link_instructions(eric_path_str: &str) {
     let eric_path = Path::new(eric_path_str);
     let library_name = get_library_name();
     let library_path = get_library_path(eric_path);
-    let header_file = get_header_file(eric_path);
+    let header_file = get_header_file();
 
     println!("cargo:rustc-link-search={}", library_path.display());
     println!("cargo:rustc-link-lib={}", library_name);
@@ -223,14 +188,22 @@ fn get_library_name() -> String {
 fn get_library_path(eric_path: &Path) -> PathBuf {
     env::var("LIBRARY_PATH")
         .ok()
-        .map(|path| PathBuf::from_str(&path).expect("invalid path for `LIBRARY_PATH`"))
+        .map(PathBuf::from)
         .unwrap_or_else(|| eric_path.join("lib"))
 }
 
+/// The header file: `HEADER_FILE`, otherwise `$ERIC_PATH/include/ericapi.h`.
+///
+/// `ERIC_PATH` is not needed if `HEADER_FILE` is set, e.g. when generating
+/// bindings from the headers only (`generate-bindings` with `no-linking`).
 #[cfg(any(feature = "generate-bindings", not(feature = "no-linking")))]
-fn get_header_file(eric_path: &Path) -> PathBuf {
-    env::var("HEADER_FILE")
-        .ok()
-        .map(|path| PathBuf::from_str(&path).expect("invalid path for `HEADER_FILE`"))
-        .unwrap_or_else(|| eric_path.join("include").join("ericapi.h"))
+fn get_header_file() -> PathBuf {
+    if let Ok(header_file) = env::var("HEADER_FILE") {
+        return PathBuf::from(header_file);
+    }
+
+    let eric_path =
+        env::var("ERIC_PATH").expect("environment variable `HEADER_FILE` or `ERIC_PATH` not set");
+
+    Path::new(&eric_path).join("include").join("ericapi.h")
 }

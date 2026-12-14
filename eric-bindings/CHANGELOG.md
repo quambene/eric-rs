@@ -3,7 +3,13 @@
 ## Unreleased
 
 - added
+  - Generate bindings from the header file only: `HEADER_FILE` without
+    `ERIC_PATH` with features `generate-bindings` and `no-linking`
+  - Write generated bindings to `ERIC_BINDINGS_OUT` if set
 - changed
+  - Select bindings by file name (`bindings_eric_<version>_<os>_<arch>.rs`)
+    instead of a fixed list of versions and targets
+  - `just save-bindings` supports Windows hosts
 - removed
 
 ## 0.7.2 (2026-12-07)

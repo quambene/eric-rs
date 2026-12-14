@@ -77,6 +77,21 @@ cargo build -p eric-bindings --features generate-bindings
 The bindings are generated in
 `target/debug/build/eric-bindings-<random-id>/out/bindings.rs`.
 
+Only the header file is needed: with `HEADER_FILE` set, `ERIC_PATH` can be
+omitted when combined with feature flag `no-linking`:
+
+``` bash
+HEADER_FILE=path/to/ericapi.h cargo build -p eric-bindings --features "generate-bindings no-linking"
+```
+
+To save the generated bindings as pre-generated bindings file
+(`eric-bindings/bindings/bindings_eric_<version>_<os>_<arch>.rs`) for the
+host platform:
+
+``` bash
+ERIC_VERSION=45.2.6.0 HEADER_FILE=path/to/ericapi.h just save-bindings
+```
+
 By default the generated output matches the comment-free shape of the
 bundled binding files. Add the `bindgen-comments` feature to include the
 documentation from the C header:
