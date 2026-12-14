@@ -3,6 +3,13 @@
 ## Unreleased
 
 - added
+- changed
+- removed
+- fixed
+
+## 0.7.3 (2026-12-14)
+
+- added
   - Add bindings for Eric v44.2.4.0 (Windows x86_64)
   - Add bindings for Eric v44.3.6.0 (macOS aarch64, Windows x86_64)
   - Add bindings for Eric v45.2.6.0 (macOS aarch64, Windows x86_64)
