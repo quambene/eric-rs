@@ -1,7 +1,6 @@
 use anyhow::Context;
 use std::{
     ffi::{CString, OsStr},
-    os::unix::prelude::OsStrExt,
     path::{Path, PathBuf},
 };
 
@@ -38,8 +37,19 @@ impl ToCString for &Path {
 }
 
 impl ToCString for &OsStr {
+    #[cfg(unix)]
     fn try_to_cstring(self) -> Result<CString, anyhow::Error> {
-        // TODO: implement conversion for Windows and macOS
+        use std::os::unix::ffi::OsStrExt;
+
         CString::new(self.as_bytes()).context("Can't convert OsStr to CString")
+    }
+
+    // ERiC expects UTF-8 encoded strings, and on Windows an `OsStr` is
+    // WTF-8/UTF-16 internally, so only valid Unicode can be converted.
+    #[cfg(not(unix))]
+    fn try_to_cstring(self) -> Result<CString, anyhow::Error> {
+        self.to_str()
+            .context("Can't convert OsStr to CString")?
+            .try_to_cstring()
     }
 }
