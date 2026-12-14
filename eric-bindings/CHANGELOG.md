@@ -4,6 +4,8 @@
 
 - added
   - Add bindings for Eric v44.2.4.0 (Windows x86_64)
+  - Add bindings for Eric v44.3.6.0 (macOS aarch64, Windows x86_64)
+  - Add bindings for Eric v45.2.6.0 (macOS aarch64, Windows x86_64)
   - Generate bindings from the header file only: `HEADER_FILE` without
     `ERIC_PATH` with features `generate-bindings` and `no-linking`
   - Write generated bindings to `ERIC_BINDINGS_OUT` if set
@@ -11,6 +13,8 @@
   - Select bindings by file name (`bindings_eric_<version>_<os>_<arch>.rs`)
     instead of a fixed list of versions and targets
   - `just save-bindings` supports Windows hosts
+  - Regenerate bindings for Eric v44.3.6.0 and v45.2.6.0 (Linux x86_64)
+    against glibc 2.43; the ERiC API is unchanged
 - removed
 
 ## 0.7.2 (2026-12-07)
