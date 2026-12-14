@@ -3,6 +3,7 @@
 ## Unreleased
 
 - added
+  - Add bindings for Eric v44.2.4.0 (Windows x86_64)
   - Generate bindings from the header file only: `HEADER_FILE` without
     `ERIC_PATH` with features `generate-bindings` and `no-linking`
   - Write generated bindings to `ERIC_BINDINGS_OUT` if set
