@@ -7,7 +7,7 @@
 - removed
 - fixed
 
-## 0.7.4 (unreleased)
+## 0.7.4 (2026-12-16)
 
 - added
   - Add bindings for Eric v44.2.4.0 (macOS x86_64)
